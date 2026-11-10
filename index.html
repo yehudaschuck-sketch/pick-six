@@ -128,6 +128,12 @@ td.best{color:var(--gold); font-weight:700}
 .stat span{display:block; font-size:24px; font-weight:700}
 .stat small{color:var(--mute); font-size:13px}
 .tools{display:flex; justify-content:center; margin-top:18px}
+.tools.top{margin:-4px 0 10px}
+/* while saving an image: names row goes back into place (not pinned), and gradient text becomes solid so the picture renders cleanly */
+body.capturing .bh, body.capturing nav.tabs{position:static}
+body.capturing .chips, body.capturing .tools{display:none}
+body.capturing h1.title, body.capturing .badge b{background:none; -webkit-text-fill-color:#fff; color:#fff}
+body.capturing h1.title span, body.capturing .note.lock .lk{background:none; -webkit-text-fill-color:var(--gold); color:var(--gold)}
 .tools button{font:inherit; font-weight:700; letter-spacing:.06em; text-transform:uppercase; font-size:14px; color:var(--gold); background:none; border:1px solid var(--gold2); border-radius:8px; padding:7px 14px; cursor:pointer}
 details.flags{margin-top:22px; border:1px solid var(--line); border-radius:10px; background:rgba(12,18,32,.92)}
 details.flags summary{padding:10px 12px; cursor:pointer; font-weight:700; letter-spacing:.05em}
@@ -156,7 +162,7 @@ details.flags li{margin:4px 0} details.flags li b{color:var(--gold)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script>
 /* Bump this on every upload: open copies (including home-screen apps) reload themselves when it changes. */
-const SITE_VERSION = '9';
+const SITE_VERSION = '10';
 async function checkVersion(){
   if (!/^https?:/.test(location.protocol)) return;
   try{
@@ -503,6 +509,7 @@ function vBoard(){
   return `<div class="chips">${chips}</div>
     <h1 class="title">${esc(isWeek?W.tab.name:W.tab.name.replace(/ round/i,''))}<span>Spread Picks</span></h1>
     <div class="sub">${n} guys. ${W.games.length} games. 1 winner.</div>
+    <div class="tools top"><button data-act="save">📷 Save as image</button></div>
     <div class="card"><div class="board" style="--n:${n}">${head}${rows}</div></div>
     <div class="legend"><span><i style="background:var(--gold)"></i>⚓ Anchor pick</span><span><i style="background:var(--win)"></i>Win</span><span><i style="background:var(--loss)"></i>Loss</span><span><i style="background:var(--push)"></i>Push</span><span><i style="background:repeating-linear-gradient(135deg,var(--win) 0 3px,#123 3px 6px)"></i>Striped = game in progress (not counted until final)</span><span>Under each name: this week's record, then season record through this week</span></div>
     <h2>Anchor Picks <small>one guy against the rest</small></h2>${anchorRows(W)}
@@ -610,16 +617,16 @@ document.addEventListener('click', async ev=>{
 });
 async function saveImage(btn){
   if (!window.html2canvas) return alert('Image tool is still loading — try again in a second.');
-  const old=btn.textContent; btn.textContent='Rendering…';
+  const old=btn.textContent; btn.textContent='Rendering…'; const y=window.scrollY;
   try{
-    document.querySelectorAll('.chips,.tools').forEach(e=>e.style.visibility='hidden');
+    document.body.classList.add('capturing'); window.scrollTo(0,0);
     const canvas = await html2canvas($('main'), {backgroundColor:'#070b14', useCORS:true, scale:2});
-    document.querySelectorAll('.chips,.tools').forEach(e=>e.style.visibility='');
+    document.body.classList.remove('capturing'); window.scrollTo(0,y);
     const blob = await new Promise(r=>canvas.toBlob(r,'image/png')), name = `pick-six-${S.view}-${(S.wk||'').replace(/\s+/g,'-').toLowerCase()}.png`;
     const file = new File([blob], name, {type:'image/png'});
     if (navigator.canShare && navigator.canShare({files:[file]})) { try{ await navigator.share({files:[file]}); }catch(e){} }
     else { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); }
-  }catch(e){ document.querySelectorAll('.chips,.tools').forEach(e=>e.style.visibility=''); alert('Could not make the image — a screenshot will work instead.'); }
+  }catch(e){ document.body.classList.remove('capturing'); window.scrollTo(0,y); alert('Could not make the image — a screenshot will work instead.'); }
   btn.textContent=old;
 }
 
