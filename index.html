@@ -36,8 +36,8 @@ header.top{display:flex; align-items:center; gap:10px; padding:6px 2px 10px}
 .status button{background:none; border:1px solid var(--line); color:var(--text); border-radius:6px; font:inherit; font-size:13px; padding:2px 8px; cursor:pointer}
 .livedot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--live); margin-right:5px; animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.25}}
-nav.tabs{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; position:sticky; top:0; z-index:5; padding:6px 0; background:linear-gradient(180deg,rgba(5,8,15,.97) 70%,transparent)}
-nav.tabs button{font:inherit; font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-size:15px; padding:9px 2px; color:var(--mute); background:var(--panel); border:1px solid var(--line); border-radius:8px; cursor:pointer}
+nav.tabs{display:grid; grid-template-columns:repeat(5,1fr); gap:5px; position:sticky; top:0; z-index:5; padding:6px 0; background:linear-gradient(180deg,rgba(5,8,15,.97) 70%,transparent)}
+nav.tabs button{font:inherit; font-weight:700; letter-spacing:.03em; text-transform:uppercase; font-size:13.5px; line-height:1.3; padding:9px 1px; white-space:nowrap; color:var(--mute); background:var(--panel); border:1px solid var(--line); border-radius:8px; cursor:pointer}
 nav.tabs button.on{color:#111; background:linear-gradient(180deg,#ffe58a,var(--gold)); border-color:var(--gold)}
 .chips{display:flex; gap:6px; overflow-x:auto; padding:6px 0 8px; scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -122,6 +122,18 @@ td.big{font-weight:700; font-size:20px}
 td.gold{color:var(--gold); font-weight:700}
 td.best{color:var(--gold); font-weight:700}
 .up{color:#3ddc84; font-size:13px} .dn{color:#ff6b6b; font-size:13px} .same{color:var(--mute)}
+table.compact th, table.compact td{padding:7px 4px}
+table.compact th{font-size:11px; letter-spacing:.06em; line-height:1.15}
+table.compact td{font-size:16px}
+table.compact td.big{font-size:17px}
+td.tl{text-align:left; font-weight:700; position:sticky; left:0; background:#0c1220; z-index:1}
+td.tl img{width:22px; height:22px; vertical-align:-6px; margin-right:6px}
+.cl{display:grid; gap:6px}
+.cl div{display:flex; align-items:center; gap:8px; padding:7px 9px; background:rgba(12,18,32,.92); border:1px solid var(--line); border-radius:8px; line-height:1.15}
+.cl img{width:26px; height:26px}
+.cl small{display:block; color:var(--mute); font-size:13px}
+.cl em{font-style:normal; color:var(--mute); font-weight:700; width:34px; flex:none}
+details.more summary{cursor:pointer; color:var(--gold); font-weight:700; padding:6px 2px}
 .statg{display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .stat{background:rgba(12,18,32,.92); border:1px solid var(--line); border-top:3px solid var(--c); border-radius:8px; padding:8px 10px; line-height:1.2}
 .stat b{display:block; text-transform:uppercase; letter-spacing:.05em}
@@ -162,7 +174,7 @@ details.flags li{margin:4px 0} details.flags li b{color:var(--gold)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script>
 /* Bump this on every upload: open copies (including home-screen apps) reload themselves when it changes. */
-const SITE_VERSION = '10';
+const SITE_VERSION = '11';
 async function checkVersion(){
   if (!/^https?:/.test(location.protocol)) return;
   try{
@@ -435,12 +447,12 @@ const lastHTML = {};
 function setHTML(id, h){ if (lastHTML[id]!==h){ lastHTML[id]=h; $(id).innerHTML=h; $(id).querySelectorAll('.tw.end').forEach(e=>{ e.scrollLeft=e.scrollWidth; }); } }
 function render(){
   const M=S.model;
-  $('tabs').innerHTML = [['board','This Week'],['season','Season'],['anchors','Anchors'],['stats','Stats']]
+  $('tabs').innerHTML = [['board','This Week'],['season','Season'],['anchors','Anchors'],['teams','Teams'],['stats','Stats']]
     .map(([k,l])=>`<button data-view="${k}" class="${S.view===k?'on':''}">${l}</button>`).join('');
   const t = S.updated ? S.updated.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : '';
   $('status').innerHTML = `${M&&M.live?'<span class="livedot"></span>LIVE<br>':''}${S.err?'<span style="color:#ff8a8a;font-weight:700">'+esc(S.err)+'</span><br>':''}${t?'Updated '+t+' ':''}<button data-act="refresh">↻</button>`;
   if (!M || !M.weeks.length){ $('main').innerHTML = `<div class="msg">${S.err?'Could not load the sheet.':'No games found in the sheet yet.'}</div>`; return; }
-  setHTML('main', ({board:vBoard, season:vSeason, anchors:vAnchors, stats:vStats}[S.view]||vBoard)()
+  setHTML('main', ({board:vBoard, season:vSeason, anchors:vAnchors, teams:vTeams, stats:vStats}[S.view]||vBoard)()
     + `<div class="tools"><button data-act="save">Save as image</button></div>`);
   const fl = M.weeks.flatMap(/* hidden future weeks are not checked */w=>w.flags.map(f=>`<li><b>${esc(w.tab.name)}</b> — ${esc(f)}</li>`));
   $('flags').innerHTML = `<details class="flags"><summary>Sheet check <span class="${fl.length?'':'ok'}">${fl.length||'✓'}</span></summary><ul>${fl.join('')||'<li>Nothing looks off in the sheet.</li>'}</ul></details>`;
@@ -566,6 +578,47 @@ function vAnchors(){
     <div class="sub">One guy against the other ${M.players.length-1} · Yellow picks only</div>
     <div class="card tw end"><table><tr><th class="pl">Player</th>${M.dec.map(w=>`<th>${w.tab.short}</th>`).join('')}<th>Total</th><th>Win %</th></tr>${rows}</table></div>
     <h2>Anchors of the Week <small>${esc(W.tab.name)}</small></h2>${anchorRows(W)}`;
+}
+
+// Every team against OUR spreads (the lines in the sheet), final games only.
+function vTeams(){
+  const M=S.model, T={}, lost=[]; let n=0, favC=0, dogC=0, push=0, upsets=0;
+  const get = t => T[t] = T[t] || {t, ats:rec0(), su:rec0(), cl:0, wn:0};
+  M.weeks.forEach(w=>w.games.forEach(g=>{
+    if (!g.fin || !g.e || !g.spreadTeam || !g.cover || !TEAMS.has(g.away) || !TEAMS.has(g.home)) return;
+    n++;
+    const fav = g.line<0 ? g.spreadTeam : g.line>0 ? g.other(g.spreadTeam) : null;
+    for (const t of [g.away,g.home]){
+      const o=g.other(t), r=get(t), us=g.e.sc[t], them=g.e.sc[o];
+      r.ats[g.cover==='PUSH'?'t':g.cover===t?'w':'l']++;
+      r.su[us>them?'w':us<them?'l':'t']++;
+      if (g.cover===t && us<them){ r.cl++; lost.push({w,g,t,o}); }
+      if (g.cover===o && us>them) r.wn++;
+      if (t===fav && us<them) upsets++;
+    }
+    if (g.cover==='PUSH') push++; else if (fav) { if (g.cover===fav) favC++; else dogC++; }
+  }));
+  if (!n) return `<h1 class="title">Teams<span>Against the Spread</span></h1><div class="msg">No graded games yet.</div>`;
+  const rows = Object.values(T).sort((a,b)=>pct(b.ats)-pct(a.ats)||b.ats.w-a.ats.w||a.t.localeCompare(b.t));
+  rows.forEach((x,k)=>{ x.rank = k && Math.abs(pct(rows[k-1].ats)-pct(x.ats))<1e-9 ? rows[k-1].rank : k+1; });
+  const tie = r => rows.filter(y=>y.rank===r).length>1 ? 'T-' : '';
+  const tbody = rows.map(x=>`<tr><td class="rk" style="font-size:16px">${tie(x.rank)}${x.rank}</td><td class="tl">${img(x.t)}${x.t}</td><td class="big">${recStr(x.ats)}</td><td class="gold">${pctStr(x.ats)}</td><td>${recStr(x.su)}</td><td class="${x.cl?'best':'same'}">${x.cl}</td><td class="${x.wn?'':'same'}">${x.wn}</td></tr>`).join('');
+  const line = (g,t) => g.spreadTeam ? `${t} ${fmtLine(t===g.spreadTeam?g.line:-g.line)}` : t;
+  const item = x => `<div>${img(x.t)}<em>${x.w.tab.short}</em><span><b>${line(x.g,x.t)}</b> · ${x.g.e.sc[x.t]}–${x.g.e.sc[x.o]} vs ${x.o}<small>${esc(x.g.label)} · ${esc(x.g.e.detail)}</small></span></div>`;
+  const pctOf = (a,b) => a+b ? Math.round(100*a/(a+b))+'%' : '–';
+  const tile = (title,val,sub) => `<div class="stat" style="--c:var(--gold)"><b>${title}</b><span>${val}</span><small>${sub}</small></div>`;
+  return `<h1 class="title">Teams<span>Against the Spread</span></h1>
+    <div class="sub">Our spreads · final games only</div>
+    <div class="statg">
+      ${tile('Covered but lost', lost.length, 'lost the game, still covered')}
+      ${tile('Underdogs won', upsets, 'won the game outright')}
+      ${tile('Favorites covered', `${favC}-${dogC}`, `${pctOf(favC,dogC)} of ${favC+dogC} games`)}
+      ${tile('Pushes', push, `${n} games graded`)}
+    </div>
+    <h2>All 32 Teams <small>record against our spreads</small></h2>
+    <div class="card tw"><table class="compact"><tr><th></th><th class="pl">Team</th><th>ATS</th><th>%</th><th>Record</th><th>Covered<br>&amp; lost</th><th>Won, no<br>cover</th></tr>${tbody}</table></div>
+    <h2>Covered but Lost <small>${lost.length} times · latest first</small></h2>
+    <div class="cl">${lost.slice().reverse().map(item).join('')||'<div>None yet.</div>'}</div>`;
 }
 
 function vStats(){
